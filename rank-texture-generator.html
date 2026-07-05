@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rank Texture — генератор префиксов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Handjet:wght@400;700&family=Jersey+10&family=Pixelify+Sans:wght@400;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e0f12;
+    --card:#16181d;
+    --card2:#1b1e25;
+    --line:#24262e;
+    --line2:#2e313b;
+    --fg:#e8eaee;
+    --muted:#8b909b;
+    --muted2:#5f636e;
+    --acc:#7aa2ff;
+    --acc-soft:#7aa2ff22;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Inter,sans-serif;
+    background:var(--bg);
+    color:var(--fg);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:48px 22px 80px}
+
+  header{margin-bottom:34px}
+  header .kicker{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted2)}
+  header h1{font-size:28px;font-weight:650;letter-spacing:-.02em;margin-top:6px}
+  header p{color:var(--muted);font-size:14px;margin-top:6px;max-width:560px}
+
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card + .card{margin-top:22px}
+  .card h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+  .card h2::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* preview */
+  .stage{
+    position:sticky;top:24px;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;
+  }
+  .checker{
+    border-radius:10px;border:1px solid var(--line);
+    background-color:#101216;
+    background-image:
+      linear-gradient(45deg,#1a1d23 25%,transparent 25%,transparent 75%,#1a1d23 75%),
+      linear-gradient(45deg,#1a1d23 25%,transparent 25%,transparent 75%,#1a1d23 75%);
+    background-size:18px 18px;background-position:0 0,9px 9px;
+    min-height:200px;display:flex;align-items:center;justify-content:center;overflow:auto;padding:26px;
+  }
+  #zoom{image-rendering:pixelated;display:block;max-width:100%}
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:12px}
+  .meta code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg)}
+
+  /* fields */
+  .field{margin-bottom:18px}
+  .field:last-child{margin-bottom:0}
+  label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);margin-bottom:8px}
+  input[type=text]{
+    width:100%;background:#0f1014;border:1px solid var(--line2);border-radius:8px;
+    color:var(--fg);font-size:15px;padding:11px 12px;outline:none;transition:border-color .15s;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  input[type=text]:focus{border-color:var(--acc)}
+  select{
+    width:100%;background:#0f1014;border:1px solid var(--line2);border-radius:8px;color:var(--fg);
+    font-size:14px;padding:10px 12px;outline:none;cursor:pointer;
+  }
+  input[type=range]{width:100%;accent-color:var(--acc);cursor:pointer}
+
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+  /* segmented control */
+  .seg{display:flex;background:#0f1014;border:1px solid var(--line2);border-radius:8px;padding:3px;gap:3px;flex-wrap:wrap}
+  .seg button{
+    flex:1;min-width:fit-content;border:none;background:none;color:var(--muted);
+    font-size:12px;padding:8px 10px;border-radius:6px;cursor:pointer;transition:.12s;white-space:nowrap;
+  }
+  .seg button:hover{color:var(--fg)}
+  .seg button.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+
+  /* color swatch */
+  .swatch{display:flex;align-items:center;gap:10px;background:#0f1014;border:1px solid var(--line2);border-radius:8px;padding:7px 10px}
+  .swatch input[type=color]{width:26px;height:26px;border:none;background:none;padding:0;cursor:pointer;border-radius:6px}
+  .swatch .hx{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+
+  /* file */
+  .file{display:flex;align-items:center;gap:10px}
+  .file .pick{
+    background:#0f1014;border:1px solid var(--line2);border-radius:8px;color:var(--fg);
+    font-size:13px;padding:9px 12px;cursor:pointer;transition:.12s;flex:1;text-align:center;
+  }
+  .file .pick:hover{border-color:var(--acc);color:var(--acc)}
+  .file .clr{background:none;border:1px solid var(--line2);border-radius:8px;color:var(--muted);
+    width:36px;height:36px;cursor:pointer;font-size:16px;display:none}
+  .file .clr.show{display:block}
+  .fname{font-size:11px;color:var(--muted2);margin-top:6px;min-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* presets */
+  .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+  .preset{aspect-ratio:16/8;border:1px solid var(--line);border-radius:7px;cursor:pointer;display:flex;
+    align-items:center;justify-content:center;transition:.15s;position:relative;overflow:hidden}
+  .preset:hover{transform:translateY(-2px);border-color:var(--acc)}
+  .preset span{font-size:10px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.7);position:relative;z-index:1}
+
+  /* buttons */
+  .actions{display:flex;gap:10px;margin-top:20px}
+  .btn{
+    flex:1;border:none;border-radius:9px;font-size:13px;font-weight:600;padding:13px;cursor:pointer;transition:.15s;
+  }
+  .btn.primary{background:var(--acc);color:#0b1020}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:#0f1014;border:1px solid var(--line2);color:var(--fg)}
+  .btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+  .hd{display:flex;gap:10px;align-items:center;margin-top:10px}
+  .hd select{flex:1}
+
+  .hint{font-size:12px;color:var(--muted2);margin-top:14px;line-height:1.6}
+  .hint code{font-family:ui-monospace,Menlo,monospace;color:var(--muted)}
+  .collapse[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Minecraft · Rank Prefix</div>
+    <h1>Rank Texture Generator</h1>
+    <p>Текст в любом регистре (<code style="font-family:ui-monospace">mc.KuromeMC.su</code>), заливка цветом / градиентом / картинкой, рамки и тени. На выходе — прозрачный PNG.</p>
+  </header>
+
+  <div class="grid">
+    <!-- ============ PREVIEW ============ -->
+    <div class="stage">
+      <div class="checker"><canvas id="zoom"></canvas></div>
+      <div class="meta">
+        <span>Превью (увеличено)</span>
+        <span>Размер: <code id="resInfo">0×0</code></span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="dl">Скачать PNG (1×)</button>
+        <button class="btn ghost" id="dlhd">Скачать HD</button>
+      </div>
+      <div class="hd">
+        <label style="margin:0">Масштаб HD</label>
+        <select id="hdScale">
+          <option value="4">×4</option>
+          <option value="8" selected>×8</option>
+          <option value="16">×16</option>
+          <option value="32">×32</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ============ CONTROLS ============ -->
+    <div>
+      <!-- TEXT -->
+      <div class="card">
+        <h2>Текст</h2>
+        <div class="field">
+          <label>Надпись (рус / eng, регистр сохраняется)</label>
+          <input type="text" id="text" value="mc.KuromeMC.su" maxlength="32">
+        </div>
+        <div class="field">
+          <label>Движок</label>
+          <div class="seg" id="segEngine">
+            <button data-v="font" class="on">Веб-шрифт (регистр)</button>
+            <button data-v="bitmap">Пиксель 5×5 (ретро)</button>
+          </div>
+        </div>
+        <div class="row collapse" id="fontRow">
+          <div class="field" style="margin:0">
+            <label>Шрифт</label>
+            <select id="font">
+              <option value="Pixelify Sans">Pixelify Sans (RU/EN)</option>
+              <option value="Handjet">Handjet · точки (RU/EN)</option>
+              <option value="Press Start 2P">Press Start 2P (EN)</option>
+              <option value="VT323">VT323 · терминал (EN)</option>
+              <option value="Jersey 10">Jersey 10 · узкий (EN)</option>
+              <option value="Silkscreen">Silkscreen (EN)</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Размер (<span id="vSize">48</span>px)</label>
+            <input type="range" id="size" min="14" max="160" value="48">
+          </div>
+        </div>
+        <div class="field collapse" id="bitmapRow" hidden>
+          <label>Масштаб пикселя (<span id="vScale">6</span>×)</label>
+          <input type="range" id="bscale" min="2" max="20" value="6">
+        </div>
+      </div>
+
+      <!-- LETTER FILL -->
+      <div class="card">
+        <h2>Заливка букв</h2>
+        <div class="field">
+          <div class="seg" id="segFill">
+            <button data-v="solid">Цвет</button>
+            <button data-v="gradient" class="on">Градиент</button>
+            <button data-v="image">Картинка</button>
+          </div>
+        </div>
+        <div class="field collapse" id="fillSolid" hidden>
+          <label>Цвет букв</label>
+          <div class="swatch"><input type="color" id="ct" value="#ffffff"><span class="hx" id="hxCt">#FFFFFF</span></div>
+        </div>
+        <div class="collapse" id="fillGrad">
+          <div class="row">
+            <div class="field" style="margin:0">
+              <label>Цвет 1</label>
+              <div class="swatch"><input type="color" id="cg1" value="#ff5d8f"><span class="hx" id="hxCg1">#FF5D8F</span></div>
+            </div>
+            <div class="field" style="margin:0">
+              <label>Цвет 2</label>
+              <div class="swatch"><input type="color" id="cg2" value="#7a5cff"><span class="hx" id="hxCg2">#7A5CFF</span></div>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px;margin-bottom:0">
+            <label>Направление</label>
+            <div class="seg" id="segGradDir">
+              <button data-v="H" class="on">Горизонталь</button>
+              <button data-v="V">Вертикаль</button>
+              <button data-v="D">Диагональ</button>
+            </div>
+          </div>
+        </div>
+        <div class="field collapse" id="fillImage" hidden style="margin-bottom:0">
+          <label>Текстура букв (PNG/JPG)</label>
+          <div class="file">
+            <button class="pick" id="pickTextImg">Выбрать картинку…</button>
+            <button class="clr" id="clrTextImg" title="Убрать">×</button>
+          </div>
+          <div class="fname" id="nameTextImg"></div>
+          <input type="file" id="textImg" accept="image/*" hidden>
+        </div>
+      </div>
+
+      <!-- BACKGROUND -->
+      <div class="card">
+        <h2>Фон</h2>
+        <div class="field">
+          <div class="seg" id="segBg">
+            <button data-v="none" class="on">Прозрачный</button>
+            <button data-v="solid">Цвет</button>
+            <button data-v="gradient">Градиент</button>
+            <button data-v="image">Картинка</button>
+          </div>
+        </div>
+        <div class="field collapse" id="bgSolidWrap" hidden>
+          <label>Цвет фона</label>
+          <div class="swatch"><input type="color" id="bgSolid" value="#161a23"><span class="hx" id="hxBg">#161A23</span></div>
+        </div>
+        <div class="collapse" id="bgGradWrap" hidden>
+          <div class="row">
+            <div class="field" style="margin:0">
+              <label>Фон 1</label>
+              <div class="swatch"><input type="color" id="bg1" value="#1b1030"><span class="hx" id="hxBg1">#1B1030</span></div>
+            </div>
+            <div class="field" style="margin:0">
+              <label>Фон 2</label>
+              <div class="swatch"><input type="color" id="bg2" value="#000000"><span class="hx" id="hxBg2">#000000</span></div>
+            </div>
+          </div>
+          <div class="field" style="margin-top:14px;margin-bottom:0">
+            <label>Направление</label>
+            <div class="seg" id="segBgDir">
+              <button data-v="H">Горизонталь</button>
+              <button data-v="V" class="on">Вертикаль</button>
+              <button data-v="D">Диагональ</button>
+            </div>
+          </div>
+        </div>
+        <div class="field collapse" id="bgImageWrap" hidden>
+          <label>Текстура фона</label>
+          <div class="file">
+            <button class="pick" id="pickBgImg">Выбрать картинку…</button>
+            <button class="clr" id="clrBgImg" title="Убрать">×</button>
+          </div>
+          <div class="fname" id="nameBgImg"></div>
+          <input type="file" id="bgImg" accept="image/*" hidden>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>Углы</label>
+          <div class="seg" id="segCorner">
+            <button data-v="round" class="on">Скруглённые</button>
+            <button data-v="sharp">Острые</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- EFFECTS + FRAME -->
+      <div class="card">
+        <h2>Эффекты и рамка</h2>
+        <div class="row">
+          <div class="field" style="margin:0">
+            <label>Тень</label>
+            <div class="seg" id="segShadow">
+              <button data-v="1" class="on">Вкл</button>
+              <button data-v="0">Выкл</button>
+            </div>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Обводка</label>
+            <div class="seg" id="segOutline">
+              <button data-v="0" class="on">Выкл</button>
+              <button data-v="1">Вкл</button>
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <div class="field" style="margin:0">
+            <label>Цвет тени</label>
+            <div class="swatch"><input type="color" id="cs" value="#000000"><span class="hx" id="hxCs">#000000</span></div>
+          </div>
+          <div class="field" style="margin:0">
+            <label>Цвет обводки</label>
+            <div class="swatch"><input type="color" id="co" value="#000000"><span class="hx" id="hxCo">#000000</span></div>
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label>Рамка</label>
+          <div class="seg" id="segFrame">
+            <button data-v="none" class="on">Нет</button>
+            <button data-v="line">Линия</button>
+            <button data-v="double">Двойная</button>
+            <button data-v="corners">Уголки</button>
+            <button data-v="pixel">Пиксельная</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px;margin-bottom:0">
+          <label>Цвет рамки</label>
+          <div class="swatch"><input type="color" id="fc" value="#ffffff"><span class="hx" id="hxFc">#FFFFFF</span></div>
+        </div>
+        <div class="row" style="margin-top:18px">
+          <div class="field" style="margin:0">
+            <label>Отступ X (<span id="vPadX">14</span>)</label>
+            <input type="range" id="padX" min="0" max="60" value="14">
+          </div>
+          <div class="field" style="margin:0">
+            <label>Отступ Y (<span id="vPadY">10</span>)</label>
+            <input type="range" id="padY" min="0" max="60" value="10">
+          </div>
+        </div>
+      </div>
+
+      <!-- PRESETS -->
+      <div class="card">
+        <h2>Готовые палитры</h2>
+        <div class="presets" id="presets"></div>
+        <div class="hint">
+          Палитра меняет цвета градиента букв. «Картинка» в заливке — буквы вырезаются из изображения.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============ 5x5 bitmap font (uppercase) for retro engine ============ */
+const FONT = {
+  'A':[14,17,31,17,17],'B':[30,17,30,17,30],'C':[14,17,16,17,14],'D':[30,17,17,17,30],'E':[31,16,30,16,31],
+  'F':[31,16,30,16,16],'G':[14,17,19,17,14],'H':[17,17,31,17,17],'I':[14,4,4,4,14],'J':[7,2,2,18,12],
+  'K':[17,18,28,18,17],'L':[16,16,16,16,31],'M':[17,27,21,17,17],'N':[17,25,21,19,17],'O':[14,17,17,17,14],
+  'P':[30,17,30,16,16],'Q':[14,17,17,18,13],'R':[30,17,30,18,17],'S':[15,16,14,1,30],'T':[31,4,4,4,4],
+  'U':[17,17,17,17,14],'V':[17,17,17,10,4],'W':[17,17,21,27,17],'X':[17,10,4,10,17],'Y':[17,10,4,4,4],'Z':[31,2,4,8,31],
+  'А':[14,17,31,17,17],'Б':[30,16,30,17,30],'В':[30,17,30,17,30],'Г':[31,16,16,16,16],'Д':[7,9,9,9,31],
+  'Е':[31,16,30,16,31],'Ё':[21,0,31,16,31],'Ж':[21,21,14,21,21],'З':[30,1,14,1,30],'И':[17,19,21,25,17],
+  'Й':[21,10,17,21,17],'К':[17,18,28,18,17],'Л':[7,9,9,9,9],'М':[17,27,21,17,17],'Н':[17,17,31,17,17],
+  'О':[14,17,17,17,14],'П':[31,17,17,17,17],'Р':[30,17,30,16,16],'С':[14,16,16,16,14],'Т':[31,4,4,4,4],
+  'У':[17,17,7,1,30],'Ф':[14,21,31,21,14],'Х':[17,10,4,10,17],'Ц':[17,17,17,31,1],'Ч':[17,17,15,1,1],
+  'Ш':[17,17,17,17,31],'Щ':[17,17,17,31,1],'Ъ':[24,8,28,9,30],'Ы':[17,17,31,17,31],'Ь':[16,16,30,17,30],
+  'Э':[14,1,15,1,14],'Ю':[18,18,30,18,18],'Я':[15,17,15,18,17],
+  '0':[14,17,17,17,14],'1':[4,12,4,4,14],'2':[14,1,14,16,31],'3':[31,2,14,1,30],'4':[17,17,31,1,1],
+  '5':[31,16,30,1,30],'6':[14,16,30,17,14],'7':[31,1,2,4,4],'8':[14,17,14,17,14],'9':[14,17,15,1,14],
+  ' ':[0,0,0,0,0],'!':[4,4,4,0,4],'.':[0,0,0,0,4],':':[0,4,0,4,0],'-':[0,0,14,0,0],'_':[0,0,0,0,31]
+};
+
+const PRESETS = [
+  {n:'Ruby',c1:'#e11d48',c2:'#4c0519'},{n:'Ocean',c1:'#38bdf8',c2:'#0c4a6e'},
+  {n:'Toxic',c1:'#4ade80',c2:'#064e3b'},{n:'Amber',c1:'#f59e0b',c2:'#7c2d12'},
+  {n:'Neon',c1:'#22d3ee',c2:'#7c3aed'},{n:'Candy',c1:'#f472b6',c2:'#9d174d'},
+  {n:'Lava',c1:'#fb923c',c2:'#7f1d1d'},{n:'Forest',c1:'#22c55e',c2:'#14532d'},
+  {n:'Mono',c1:'#ffffff',c2:'#64748b'},{n:'Gold',c1:'#fde047',c2:'#b45309'},
+  {n:'Ice',c1:'#e0f2fe',c2:'#3b82f6'},{n:'Grape',c1:'#c084fc',c2:'#4c1d95'}
+];
+
+const S = {
+  text:'mc.KuromeMC.su',
+  engine:'font', font:'Pixelify Sans', size:48, bscale:6,
+  fill:'gradient', ct:'#ffffff', cg1:'#ff5d8f', cg2:'#7a5cff', gradDir:'H', textImg:null,
+  bg:'none', bgSolid:'#161a23', bg1:'#1b1030', bg2:'#000000', bgDir:'V', bgImg:null,
+  corner:'round',
+  shadow:true, cs:'#000000', outline:false, co:'#000000',
+  frame:'none', fc:'#ffffff',
+  padX:14, padY:10
+};
+
+let baseCanvas = document.createElement('canvas');
+
+/* ============ helpers ============ */
+const $ = id => document.getElementById(id);
+function hexRgb(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function lighten(h,f){const[r,g,b]=hexRgb(h);return`rgb(${Math.min(255,r+ (255-r)*f|0)},${Math.min(255,g+(255-g)*f|0)},${Math.min(255,b+(255-b)*f|0)})`;}
+function darken(h,f){const[r,g,b]=hexRgb(h);return`rgb(${r*(1-f)|0},${g*(1-f)|0},${b*(1-f)|0})`;}
+
+function trimAlpha(cv){
+  const c=cv.getContext('2d'),{width:w,height:h}=cv;
+  if(w<1||h<1) return cv;
+  const d=c.getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=0,y1=0,found=false;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(d[(y*w+x)*4+3]>12){found=true;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+  if(!found)return cv;
+  const nw=x1-x0+1,nh=y1-y0+1,o=document.createElement('canvas');o.width=nw;o.height=nh;
+  o.getContext('2d').drawImage(cv,x0,y0,nw,nh,0,0,nw,nh);return o;
+}
+
+function fontStr(px){return `${px}px "${S.font}", "Pixelify Sans", "Handjet", monospace`;}
+
+/* ============ build white text mask ============ */
+function buildMask(){
+  if(S.engine==='bitmap'){
+    const chars=[...S.text.toUpperCase()];
+    const sc=S.bscale;
+    let cells=chars.length*6; if(cells>0)cells-=1;
+    const mw=Math.max(1,cells*sc), mh=5*sc;
+    const cv=document.createElement('canvas');cv.width=mw;cv.height=mh;
+    const c=cv.getContext('2d');c.fillStyle='#fff';
+    let cx=0;
+    for(const ch of chars){
+      const g=FONT[ch]||FONT[' '];
+      for(let r=0;r<5;r++)for(let col=0;col<5;col++)
+        if((g[r]>>(4-col))&1) c.fillRect((cx+col)*sc,r*sc,sc,sc);
+      cx+=6;
+    }
+    return cv;
+  }
+  // web-font engine
+  const pad=Math.ceil(S.size*0.6)+4;
+  const m=document.createElement('canvas').getContext('2d');
+  m.font=fontStr(S.size);
+  const w0=Math.ceil(m.measureText(S.text||' ').width)+pad*2;
+  const h0=Math.ceil(S.size*1.7)+pad*2;
+  const cv=document.createElement('canvas');cv.width=Math.max(1,w0);cv.height=Math.max(1,h0);
+  const c=cv.getContext('2d');
+  c.font=fontStr(S.size);c.fillStyle='#fff';c.textBaseline='middle';c.textAlign='left';
+  c.fillText(S.text||' ',pad,h0/2);
+  return trimAlpha(cv);
+}
+
+/* draw image "cover" into rect */
+function drawCover(ctx,img,x,y,w,h){
+  const s=Math.max(w/img.width,h/img.height);
+  const dw=img.width*s,dh=img.height*s;
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+}
+
+/* paint a fill (solid/gradient/image) across an offscreen the size of the mask */
+function paintFill(ctx,w,h,mode,c1,c2,dir,img,solid){
+  if(mode==='image'&&img){drawCover(ctx,img,0,0,w,h);return;}
+  if(mode==='gradient'){
+    let g;
+    if(dir==='H')g=ctx.createLinearGradient(0,0,w,0);
+    else if(dir==='V')g=ctx.createLinearGradient(0,0,0,h);
+    else g=ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);return;
+  }
+  ctx.fillStyle=solid||c1;ctx.fillRect(0,0,w,h);
+}
+
+function roundPath(ctx,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+
+/* tint a mask into a given color, return new canvas */
+function tintMask(mask,color){
+  const cv=document.createElement('canvas');cv.width=mask.width;cv.height=mask.height;
+  const c=cv.getContext('2d');c.drawImage(mask,0,0);
+  c.globalCompositeOperation='source-in';c.fillStyle=color;c.fillRect(0,0,cv.width,cv.height);
+  return cv;
+}
+
+/* ============ render ============ */
+function render(){
+  const mask=buildMask();
+  const mw=mask.width,mh=mask.height;
+  const unit = S.engine==='bitmap' ? S.bscale : Math.max(1,Math.round(S.size*0.06));
+  const W=mw+S.padX*2, H=mh+S.padY*2;
+
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+  const radius = S.corner==='round' ? Math.min(14,Math.round(H*0.22)) : 0;
+
+  /* background */
+  if(S.bg!=='none'){
+    ctx.save();roundPath(ctx,0,0,W,H,radius);ctx.clip();
+    paintFill(ctx,W,H,S.bg,S.bg1,S.bg2,S.bgDir,S.bgImg,S.bgSolid);
+    ctx.restore();
+  }
+
+  /* shadow */
+  if(S.shadow){
+    const off=Math.max(1,Math.round(unit*0.9));
+    const sh=tintMask(mask,S.cs);
+    ctx.globalAlpha=0.55;
+    ctx.drawImage(sh,S.padX+off,S.padY+off);
+    ctx.globalAlpha=1;
+  }
+
+  /* outline */
+  if(S.outline){
+    const o=tintMask(mask,S.co);
+    const t=Math.max(1,Math.round(unit*0.5));
+    for(let dx=-t;dx<=t;dx++)for(let dy=-t;dy<=t;dy++){
+      if(dx===0&&dy===0)continue;
+      ctx.drawImage(o,S.padX+dx,S.padY+dy);
+    }
+  }
+
+  /* text fill */
+  const tmp=document.createElement('canvas');tmp.width=mw;tmp.height=mh;
+  const tc=tmp.getContext('2d');
+  tc.drawImage(mask,0,0);
+  tc.globalCompositeOperation='source-in';
+  paintFill(tc,mw,mh,S.fill,S.cg1,S.cg2,S.gradDir,S.textImg,S.ct);
+  ctx.drawImage(tmp,S.padX,S.padY);
+
+  /* frame */
+  drawFrame(ctx,W,H,unit,radius);
+
+  baseCanvas=cv;
+  paintPreview(cv);
+  $('resInfo').textContent=`${W}×${H}`;
+}
+
+function drawFrame(ctx,W,H,unit,radius){
+  if(S.frame==='none')return;
+  const t=Math.max(1,Math.round(unit*0.6));
+  ctx.lineJoin='miter';
+  if(S.frame==='line'){
+    ctx.strokeStyle=S.fc;ctx.lineWidth=t;
+    if(radius>0){roundPath(ctx,t/2,t/2,W-t,H-t,radius);ctx.stroke();}
+    else ctx.strokeRect(t/2,t/2,W-t,H-t);
+  }else if(S.frame==='double'){
+    ctx.strokeStyle=S.fc;ctx.lineWidth=t;
+    ctx.strokeRect(t/2,t/2,W-t,H-t);
+    const g=t*2;ctx.strokeRect(t/2+g,t/2+g,W-t-g*2,H-t-g*2);
+  }else if(S.frame==='corners'){
+    const L=Math.max(6,Math.round(Math.min(W,H)*0.28));
+    ctx.fillStyle=S.fc;
+    [[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]].forEach(([x,y,sx,sy])=>{
+      ctx.fillRect(Math.min(x,x+sx*L),y-(sy<0?t:0),L,t);
+      ctx.fillRect(x-(sx<0?t:0),Math.min(y,y+sy*L),t,L);
+    });
+  }else if(S.frame==='pixel'){
+    const u=Math.max(2,t);
+    ctx.fillStyle=lighten(S.fc,0.35);ctx.fillRect(0,0,W,u);ctx.fillRect(0,0,u,H);
+    ctx.fillStyle=darken(S.fc,0.45);ctx.fillRect(0,H-u,W,u);ctx.fillRect(W-u,0,u,H);
+  }
+}
+
+function paintPreview(cv){
+  const target=$('zoom');
+  const maxW=Math.min(560, (document.querySelector('.checker').clientWidth)||520);
+  let z=Math.max(1,Math.floor(maxW/Math.max(1,cv.width)));
+  z=Math.min(z,28);
+  target.width=cv.width*z;target.height=cv.height*z;
+  const c=target.getContext('2d');c.imageSmoothingEnabled=false;
+  c.clearRect(0,0,target.width,target.height);
+  c.drawImage(cv,0,0,target.width,target.height);
+}
+
+/* ============ wiring ============ */
+function segment(id,key,after){
+  const box=$(id);
+  box.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      box.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      let v=b.dataset.v;
+      if(v==='1')v=true; else if(v==='0')v=false;
+      S[key]=v;
+      if(after)after(v);
+      render();
+    });
+  });
+}
+
+function bindColor(inputId,key,hxId){
+  const el=$(inputId);
+  el.addEventListener('input',()=>{S[key]=el.value;if(hxId)$(hxId).textContent=el.value.toUpperCase();render();});
+}
+function bindRange(inputId,key,vId,parse){
+  const el=$(inputId);
+  el.addEventListener('input',()=>{S[key]=parse?parse(el.value):+el.value;if(vId)$(vId).textContent=el.value;render();});
+}
+
+function showCollapse(){
+  $('fontRow').hidden   = S.engine!=='font';
+  $('bitmapRow').hidden = S.engine!=='bitmap';
+  $('fillSolid').hidden = S.fill!=='solid';
+  $('fillGrad').hidden  = S.fill!=='gradient';
+  $('fillImage').hidden = S.fill!=='image';
+  $('bgSolidWrap').hidden= S.bg!=='solid';
+  $('bgGradWrap').hidden = S.bg!=='gradient';
+  $('bgImageWrap').hidden= S.bg!=='image';
+}
+
+function loadImageInput(fileId,key,nameId,clrId){
+  const input=$(fileId);
+  input.addEventListener('change',e=>{
+    const f=e.target.files[0];if(!f)return;
+    const url=URL.createObjectURL(f);const img=new Image();
+    img.onload=()=>{S[key]=img;URL.revokeObjectURL(url);$(nameId).textContent=f.name;$(clrId).classList.add('show');render();};
+    img.src=url;
+  });
+}
+
+function buildPresets(){
+  const box=$('presets');
+  PRESETS.forEach(p=>{
+    const d=document.createElement('div');d.className='preset';
+    d.style.background=`linear-gradient(135deg, ${p.c1}, ${p.c2})`;
+    d.innerHTML=`<span style="color:#fff">${p.n}</span>`;
+    d.addEventListener('click',()=>{
+      S.fill='gradient';S.cg1=p.c1;S.cg2=p.c2;
+      $('cg1').value=p.c1;$('cg2').value=p.c2;
+      $('hxCg1').textContent=p.c1.toUpperCase();$('hxCg2').textContent=p.c2.toUpperCase();
+      // reflect fill toggle
+      $('segFill').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==='gradient'));
+      showCollapse();render();
+    });
+    box.appendChild(d);
+  });
+}
+
+function init(){
+  buildPresets();
+
+  $('text').addEventListener('input',e=>{S.text=e.target.value;render();});
+  $('font').addEventListener('change',e=>{
+    S.font=e.target.value;
+    if(document.fonts)document.fonts.load(`24px "${S.font}"`).then(render).catch(render);
+    render();
+  });
+  bindRange('size','size','vSize');
+  bindRange('bscale','bscale','vScale');
+  bindRange('padX','padX','vPadX');
+  bindRange('padY','padY','vPadY');
+
+  bindColor('ct','ct','hxCt');
+  bindColor('cg1','cg1','hxCg1');
+  bindColor('cg2','cg2','hxCg2');
+  bindColor('bgSolid','bgSolid','hxBg');
+  bindColor('bg1','bg1','hxBg1');
+  bindColor('bg2','bg2','hxBg2');
+  bindColor('cs','cs','hxCs');
+  bindColor('co','co','hxCo');
+  bindColor('fc','fc','hxFc');
+
+  segment('segEngine','engine',showCollapse);
+  segment('segFill','fill',showCollapse);
+  segment('segGradDir','gradDir');
+  segment('segBg','bg',showCollapse);
+  segment('segBgDir','bgDir');
+  segment('segCorner','corner');
+  segment('segShadow','shadow');
+  segment('segOutline','outline');
+  segment('segFrame','frame');
+
+  loadImageInput('textImg','textImg','nameTextImg','clrTextImg');
+  loadImageInput('bgImg','bgImg','nameBgImg','clrBgImg');
+  $('pickTextImg').addEventListener('click',()=>$('textImg').click());
+  $('pickBgImg').addEventListener('click',()=>$('bgImg').click());
+  $('clrTextImg').addEventListener('click',()=>{S.textImg=null;$('nameTextImg').textContent='';$('clrTextImg').classList.remove('show');$('textImg').value='';render();});
+  $('clrBgImg').addEventListener('click',()=>{S.bgImg=null;$('nameBgImg').textContent='';$('clrBgImg').classList.remove('show');$('bgImg').value='';render();});
+
+  $('dl').addEventListener('click',()=>downloadCanvas(baseCanvas,1));
+  $('dlhd').addEventListener('click',()=>downloadCanvas(baseCanvas,+$('hdScale').value));
+
+  showCollapse();
+  // wait for pixel fonts then render
+  const fonts=['"Press Start 2P"','"Pixelify Sans"','"Handjet"','"VT323"','"Jersey 10"','"Silkscreen"'];
+  if(document.fonts&&document.fonts.load){
+    Promise.all(fonts.map(f=>document.fonts.load('24px '+f).catch(()=>{}))).then(render).catch(render);
+    document.fonts.ready.then(render);
+  }
+  render();
+}
+
+function downloadCanvas(src,scale){
+  const out=document.createElement('canvas');
+  out.width=src.width*scale;out.height=src.height*scale;
+  const c=out.getContext('2d');c.imageSmoothingEnabled=false;
+  c.drawImage(src,0,0,out.width,out.height);
+  const safe=(S.text||'rank').replace(/[^\wа-яёА-ЯЁ.\-]+/gi,'_').slice(0,24)||'rank';
+  const a=document.createElement('a');
+  a.download=`rank_${safe}${scale>1?'_x'+scale:''}.png`;
+  a.href=out.toDataURL('image/png');a.click();
+}
+
+window.addEventListener('load',init);
+</script>
+</body>
+</html>
